@@ -148,6 +148,8 @@
   .gal-tag{font-size:11px;color:#475569;background:#f1f5f9;border-radius:6px;padding:2px 8px;}
   .gal-open{margin:0 14px 14px;border:none;background:var(--brand);color:#fff;border-radius:9px;padding:9px;font-size:13px;cursor:pointer;transition:.15s;}
   .gal-open:hover{background:var(--brand-d);}
+  .gal-card.featured{border-color:#7c3aed;box-shadow:0 10px 34px rgba(124,58,237,.22);}
+  .gal-badge{margin-left:auto;font-size:11px;background:#fff;color:#7c3aed;padding:2px 10px;border-radius:20px;font-weight:700;}
 
   /* backup list */
   .bk-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
@@ -487,6 +489,13 @@ const BUILTIN = {
   document.querySelectorAll('.chip').forEach(function(c){ c.ondragstart=function(e){ e.dataTransfer.setData('id', c.id); }; });
   function done(zone){ zone.textContent='✓'; zone.style.background='#dcfce7'; parent.postMessage({source:'cf-widget',type:'cf:event',event:'complete',score:100},'*'); }
 <\/script></body></html>`
+  ,counter: mkCounter(100,"学习者","","#2563eb")
+  ,typewriter: mkTypewriter(["这是打字机效果","逐字出现，吸引注意力"],"#7c3aed")
+  ,flipcard: mkFlipCard("点击翻转：1 + 1 = ?","等于 2","#0891b2")
+  ,progressring: mkProgressRing(75,"完成度","#16a34a")
+  ,confetti: mkConfetti("完成啦！","#db2777")
+  ,timeline: mkTimeline(["第一步","第二步","第三步"],"#b45309")
+  ,marquee: mkMarquee("CourseForge · 让课件动起来","#0891b2")
 };
 
 /* ===================== 工具 ===================== */
@@ -1004,6 +1013,200 @@ document.querySelectorAll('.chip').forEach(function(ch){ch.ondragstart=function(
 function drop(zone){var id=event.dataTransfer.getData('id');if(MAP[zone.dataset.z]===id){zone.textContent='✓';zone.style.background='#dcfce7';parent.postMessage({source:'cf-widget',type:'cf:event',event:'complete',score:100},'*');}else{zone.style.background='#fee2e2';setTimeout(function(){zone.style.background='';},400);}}
 window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate'){document.querySelectorAll('.drop').forEach(function(x){x.textContent=x.dataset.z;x.style.background='';});}});<\/script></body></html>`;
 }
+
+/* ===== 动效小组件工厂（打开即见 · 凸显 AI 互动层，全部监听 cf:activate 重播） ===== */
+function mkCounter(target,label,suffix,brand){
+  brand=brand||"#2563eb"; suffix=suffix||""; target=target||100; label=label||"学习者";
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#f8fafc;--cf-text:#0f172a}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .tag{position:absolute;top:18px;left:20px;font-size:13px;color:var(--cf-brand);background:#fff;border:1px solid var(--cf-brand);padding:4px 12px;border-radius:20px}
+  .num{font-size:clamp(54px,17vw,130px);font-weight:900;color:var(--cf-brand);font-variant-numeric:tabular-nums;line-height:1;animation:pop .6s ease}
+  .lab{font-size:clamp(16px,4.5vw,26px);opacity:.8}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  </style></head><body><div class="wrap">
+  <div class="tag">🧩 数字滚动组件</div>
+  <div class="num" id="n">0</div>
+  <div class="lab" id="lab">${label}</div>
+  </div><script>
+  var TARGET=${target},SUF=${JSON.stringify(suffix)},LAB=${JSON.stringify(label)};
+  document.getElementById('lab').textContent=LAB;
+  function play(){var el=document.getElementById('n'),t0=null,dur=1500;function step(ts){if(!t0)t0=ts;var p=Math.min((ts-t0)/dur,1),e=1-Math.pow(1-p,3);el.textContent=Math.round(TARGET*e)+SUF;if(p<1)requestAnimationFrame(step);}el.textContent='0';requestAnimationFrame(step);}
+  play();
+  window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate')play();});
+  <\/script></body></html>`;
+}
+function mkTypewriter(lines,brand){
+  brand=brand||"#7c3aed";
+  var arr=(lines&&lines.length)?lines:["欢迎来到 CourseForge","让每一页课件都能‘动’起来"];
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#0f172a;--cf-text:#e2e8f0}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:8%}
+  .tag{font-size:13px;color:#a78bfa;border:1px solid #7c3aed;padding:4px 12px;border-radius:20px}
+  .term{font-size:clamp(20px,5.5vw,38px);font-weight:800;text-align:center;line-height:1.5;min-height:1.4em}
+  .cur{display:inline-block;width:3px;height:1em;background:var(--cf-brand);margin-left:4px;vertical-align:-2px;animation:blink .8s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  </style></head><body><div class="wrap">
+  <div class="tag">🧩 打字机动效组件</div>
+  <div class="term" id="t"></div>
+  </div><script>
+  var LINES=${JSON.stringify(arr)};
+  var box=document.getElementById('t');
+  function typeLine(str,cb){var i=0;box.innerHTML='';function tick(){if(i<=str.length){box.innerHTML=str.slice(0,i)+'<span class="cur"></span>';i++;setTimeout(tick,70);}else{cb&&setTimeout(cb,900);}}tick();}
+  function play(){var k=0;function next(){if(k<LINES.length){typeLine(LINES[k],function(){k++;next();});}else{setTimeout(play,1600);}}next();}
+  play();
+  window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate')play();});
+  <\/script></body></html>`;
+}
+function mkFlipCard(front,back,brand){
+  brand=brand||"#0891b2";
+  var f=front||"点击翻转：What does AI mean?",b=back||"Artificial Intelligence · 人工智能";
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#ecfeff;--cf-text:#0f172a}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  .tag{font-size:13px;color:var(--cf-brand);border:1px solid var(--cf-brand);padding:4px 12px;border-radius:20px}
+  .scene{perspective:1200px;cursor:pointer}
+  .card{width:clamp(220px,60vw,420px);height:clamp(130px,34vw,230px);position:relative;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+  .card.flip{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;border-radius:18px;font-size:clamp(16px,4.5vw,26px);font-weight:700;box-shadow:0 10px 30px rgba(8,145,178,.18)}
+  .front{background:#fff;color:var(--cf-brand);border:2px solid var(--cf-brand)}
+  .back{background:var(--cf-brand);color:#fff;transform:rotateY(180deg)}
+  .hint{font-size:13px;color:#64748b}
+  </style></head><body><div class="wrap">
+  <div class="tag">🧩 翻转卡片组件</div>
+  <div class="scene" onclick="this.querySelector('.card').classList.toggle('flip')"><div class="card" id="c"><div class="face front">${f}</div><div class="face back">${b}</div></div></div>
+  <div class="hint">点击卡片翻面 →</div>
+  </div><script>
+  window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate'){document.getElementById('c').classList.remove('flip');}});
+  <\/script></body></html>`;
+}
+function mkProgressRing(percent,label,brand){
+  brand=brand||"#16a34a"; percent=percent||86; label=label||"课程完成度";
+  var r=70,c=2*Math.PI*r;
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#f0fdf4;--cf-text:#0f172a}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .tag{position:absolute;top:18px;left:20px;font-size:13px;color:var(--cf-brand);border:1px solid var(--cf-brand);padding:4px 12px;border-radius:20px;background:#fff}
+  .ring{transform:rotate(-90deg)}
+  .track{stroke:#dcfce7;stroke-width:14;fill:none}
+  .bar{stroke:var(--cf-brand);stroke-width:14;fill:none;stroke-linecap:round;transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)}
+  .pct{font-size:clamp(30px,8vw,52px);font-weight:900;fill:var(--cf-brand)}
+  .lab{font-size:clamp(15px,4vw,22px);opacity:.8}
+  </style></head><body><div class="wrap">
+  <div class="tag">🧩 进度环组件</div>
+  <svg class="ring" width="180" height="180" viewBox="0 0 180 180"><circle class="track" cx="90" cy="90" r="${r}"></circle><circle class="bar" id="bar" cx="90" cy="90" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c}"></circle><text class="pct" id="pct" x="90" y="100" text-anchor="middle">0%</text></svg>
+  <div class="lab">${label}</div>
+  </div><script>
+  var PCT=${percent},C=${c};
+  function play(){var bar=document.getElementById('bar'),pct=document.getElementById('pct');bar.setAttribute('stroke-dashoffset',C);pct.textContent='0%';requestAnimationFrame(function(){setTimeout(function(){bar.setAttribute('stroke-dashoffset',C*(1-PCT/100));},60);});var t0=null,dur=1600;function step(ts){if(!t0)t0=ts;var p=Math.min((ts-t0)/dur,1);pct.textContent=Math.round(PCT*p)+'%';if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}
+  play();
+  window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate')play();});
+  <\/script></body></html>`;
+}
+function mkConfetti(label,brand){
+  brand=brand||"#db2777"; label=label||"太棒了，你完成了！";
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#fff1f5;--cf-text:#0f172a}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text);overflow:hidden}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;position:relative;z-index:2}
+  .tag{font-size:13px;color:var(--cf-brand);border:1px solid var(--cf-brand);padding:4px 12px;border-radius:20px}
+  .big{font-size:clamp(24px,7vw,46px);font-weight:900;color:var(--cf-brand);text-align:center;animation:pop .6s ease}
+  .btn{padding:14px 30px;font-size:clamp(15px,4vw,20px);font-weight:700;border:none;border-radius:14px;background:var(--cf-brand);color:#fff;cursor:pointer;box-shadow:0 10px 24px rgba(219,39,119,.3)}
+  .btn:active{transform:scale(.96)}
+  .conf{position:absolute;top:-20px;width:10px;height:14px;opacity:.95;z-index:1}
+  @keyframes fall{to{transform:translateY(120vh) rotate(540deg);opacity:.2}}
+  @keyframes pop{0%{transform:scale(.5);opacity:0}100%{transform:scale(1);opacity:1}}
+  </style></head><body><div class="wrap">
+  <div class="tag">🧩 庆祝动效组件</div>
+  <div class="big" id="msg">${label}</div>
+  <button class="btn" onclick="burst()">🎉 点我撒花</button>
+  </div><script>
+  var COLORS=["#db2777","#7c3aed","#2563eb","#16a34a","#f59e0b","#0891b2"];
+  function burst(){for(var i=0;i<90;i++){var s=document.createElement('div');s.className='conf';s.style.left=(Math.random()*100)+'%';s.style.background=COLORS[i%COLORS.length];var dur=1.6+Math.random()*1.6;s.style.animation='fall '+dur+'s linear forwards';s.style.animationDelay=(Math.random()*0.3)+'s';s.style.borderRadius=Math.random()>.5?'50%':'2px';document.body.appendChild(s);setTimeout(function(){s.remove();},(dur+0.5)*1000);}parent.postMessage({source:'cf-widget',type:'cf:event',event:'complete',score:100},'*');}
+  window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate'){burst();}});
+  <\/script></body></html>`;
+}
+function mkTimeline(steps,brand){
+  brand=brand||"#b45309";
+  var arr=(steps&&steps.length)?steps:["提出问题","设计方案","动手实践","展示成果"];
+  var items=arr.map(function(s,i){return '<div class="step" style="animation-delay:'+(i*0.18)+'s"><div class="dot">'+(i+1)+'</div><div class="txt">'+s+'</div></div>';}).join("");
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#fffbeb;--cf-text:#0f172a}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:6%}
+  .tag{font-size:13px;color:var(--cf-brand);border:1px solid var(--cf-brand);padding:4px 12px;border-radius:20px}
+  .title{font-size:clamp(18px,5vw,26px);font-weight:800}
+  .line{position:relative;width:min(640px,92%);margin-top:6px}
+  .line:before{content:"";position:absolute;left:18px;top:6px;bottom:6px;width:3px;background:var(--cf-brand);opacity:.3}
+  .step{display:flex;align-items:center;gap:16px;margin:14px 0;opacity:0;transform:translateX(-24px);animation:in .5s ease forwards}
+  .dot{width:38px;height:38px;border-radius:50%;background:var(--cf-brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;box-shadow:0 6px 16px rgba(180,83,9,.3)}
+  .txt{font-size:clamp(15px,4vw,20px);font-weight:600}
+  @keyframes in{to{opacity:1;transform:translateX(0)}}
+  </style></head><body><div class="wrap">
+  <div class="tag">🧩 时间轴步骤组件</div>
+  <div class="title">探究式学习四步法</div>
+  <div class="line">${items}</div>
+  </div><script>
+  window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate'){document.querySelectorAll('.step').forEach(function(s){s.style.animation='none';void s.offsetWidth;s.style.animation='';});}});
+  <\/script></body></html>`;
+}
+function mkMarquee(text,brand){
+  brand=brand||"#0891b2";
+  var t=text||"CourseForge · 离线网页课件编辑器 · 基础层 + AI 互动层 · 让每一页都动起来";
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#0f172a;--cf-text:#e2e8f0}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text);overflow:hidden}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+  .tag{font-size:13px;color:#67e8f9;border:1px solid #0891b2;padding:4px 12px;border-radius:20px}
+  .bar{width:min(720px,92%);background:rgba(255,255,255,.06);border:1px solid rgba(103,232,249,.4);border-radius:12px;overflow:hidden;padding:14px 0}
+  .move{display:inline-block;white-space:nowrap;font-size:clamp(16px,4.5vw,26px);font-weight:700;color:#67e8f9;animation:scroll 12s linear infinite}
+  .pulse{font-size:clamp(18px,5vw,30px);font-weight:800;animation:glow 1.6s ease-in-out infinite}
+  @keyframes scroll{from{transform:translateX(40%)}to{transform:translateX(-100%)}}
+  @keyframes glow{0%,100%{color:#67e8f9;text-shadow:0 0 0 transparent}50%{color:#fff;text-shadow:0 0 18px #22d3ee}}
+  </style></head><body><div class="wrap">
+  <div class="tag">🧩 滚动标语动效组件</div>
+  <div class="pulse">让重点自己说话 ✨</div>
+  <div class="bar"><span class="move">${t} &nbsp;★&nbsp; ${t}</span></div>
+  </div></body></html>`;
+}
+function featCard(ic,t,d){
+  return `<div style="flex:1;background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;padding:20px;">
+    <div style="font-size:34px">${ic}</div>
+    <div style="font-size:19px;font-weight:700;margin:8px 0 6px">${t}</div>
+    <div style="font-size:14px;color:#64748b;line-height:1.6">${d}</div></div>`;
+}
+function sFeatures(){
+  return `<div style="width:960px;height:540px;background:#fff;padding:54px 60px;box-sizing:border-box;font-family:'Microsoft YaHei';color:#0f172a;">
+    <div style="color:#7c3aed;font-size:18px;letter-spacing:2px;">WHY COURSEFORGE</div>
+    <div style="font-size:32px;font-weight:800;margin:6px 0 22px;">把 PPT 升级成「可互动网页课件」</div>
+    <div style="display:flex;gap:18px;">${featCard("📄","基础层 · 永久可控","PPT 文字/图片是底层，AI 改不坏，课件永远在你手里。")}${featCard("🧩","AI 互动层","一键唤起 WorkBuddy 生成互动 H5，不满意可一键清空重来。")}${featCard("🌐","离线 · 零安装","单 HTML 文件，断网可运行，双击即用，方便分发。")}</div>
+    <div style="margin-top:26px;padding:16px 18px;background:linear-gradient(90deg,#eef2ff,#faf5ff);border-left:5px solid #7c3aed;border-radius:0 10px 10px 0;font-size:16px;color:#475569;">打开本课件，继续往后翻 —— 第 3 页起每个「动效组件」都能直接拖拽、复制、删除、改文字。</div>
+  </div>`;
+}
+function mkWidgetPage(name,html){
+  var p=newPage(null,name);
+  p.elements.push({id:nid(),type:"interaction",x:0,y:0,w:960,h:540,rot:0,visible:true,html:html,src:"",title:name,autoLoad:true,perms:{camera:false,microphone:false,sameOrigin:false}});
+  return p;
+}
+function loadTour(){
+  App.pages=[]; App.current=0; App.sel=null;
+  App.pages.push(newPage(sCover({grad:"linear-gradient(135deg,#4f46e5,#7c3aed)",kicker:"离线网页课件编辑器 · CourseForge",title:"让每一页课件都「动」起来",subtitle:"基础层 + AI 互动层 · 打开即见组件展厅"}), "封面"));
+  App.pages.push(newPage(sFeatures(), "① 为什么不一样"));
+  App.pages.push(mkWidgetPage("② 数字滚动", mkCounter(1280,"累计学习人次","+","#2563eb")));
+  App.pages.push(mkWidgetPage("③ 打字机动效", mkTypewriter(["欢迎来到 CourseForge","让课件从‘读’变成‘玩’"],"#7c3aed")));
+  App.pages.push(mkWidgetPage("④ 翻转卡片", mkFlipCard("点击翻转：光合作用是什么？","植物利用光把 CO₂ 和水合成有机物","#0891b2")));
+  App.pages.push(mkWidgetPage("⑤ 进度环", mkProgressRing(86,"本节课程完成度","#16a34a")));
+  App.pages.push(mkWidgetPage("⑥ 庆祝撒花", mkConfetti("太棒了，你答对啦！","#db2777")));
+  App.pages.push(mkWidgetPage("⑦ 时间轴步骤", mkTimeline(["提出问题","设计方案","动手实践","展示成果","反思迭代"],"#b45309")));
+  App.pages.push(mkWidgetPage("⑧ 滚动标语", mkMarquee("CourseForge · 离线网页课件编辑器 · 基础层 + AI 互动层","#0891b2")));
+  App.pages.push(newPage(sContent({accent:"#7c3aed",kicker:"开始创作",title:"下一步，轮到你了",bullets:["点顶部「🏠 示例画廊」挑一套学科课件改","点「📚 模板库」从空白或示例起步","拖一个「🌐 HTML 交互容器」叠互动"]}), "⑨ 开始创作"));
+  App.current=0; renderAll();
+}
+
 /* 示例构建器：用声明式 spec 生成多页课件（封面 + 内容 + 互动） */
 function buildExample(spec){
   App.pages=[]; App.current=0; App.sel=null;
@@ -1021,6 +1224,8 @@ function buildExample(spec){
 }
 /* ============ 示例清单（预览画廊 + 模板库共用） ============ */
 const EXAMPLES = [
+  { key:"showcase", subject:"组件展厅", color:"#7c3aed", ic:"🧩", interactions:"动效×7", pages:9, featured:true,
+    name:"组件展厅 · 动效演示（推荐先看）", desc:"打开即见：数字滚动 / 打字机 / 翻转卡 / 进度环 / 庆祝撒花 / 时间轴 / 滚动标语，每个都是可拖改的互动组件。", load:loadTour },
   { key:"ai-unit4", subject:"AI 素养", color:"#7c3aed", ic:"🎨", interactions:"投票", pages:4,
     name:"超能AI工坊 · 第04单元 点亮创意表达", desc:"封面+单元导入+知识讲解(预填投票)+实践任务，可直接替换基础层。", load:loadUnit4 },
   { key:"physics-float", subject:"初中物理", color:"#0ea5e9", ic:"🌊", interactions:"拖拽", pages:3,
@@ -1113,8 +1318,8 @@ function renderTemplates(){
 function renderGallery(){
   const box=$("#galleryList"); if(!box) return; box.innerHTML="";
   EXAMPLES.forEach(t=>{
-    const d=document.createElement("div"); d.className="gal-card";
-    d.innerHTML=`<div class="gal-top" style="background:${t.color}"><span class="gal-ic">${t.ic}</span><span class="gal-subj">${t.subject}</span></div>
+    const d=document.createElement("div"); d.className="gal-card"+(t.featured?" featured":"");
+    d.innerHTML=`<div class="gal-top" style="background:${t.color}"><span class="gal-ic">${t.ic}</span><span class="gal-subj">${t.subject}</span>${t.featured?'<span class="gal-badge">推荐</span>':''}</div>
       <div class="gal-body"><div class="gal-name">${t.name}</div><div class="gal-desc">${t.desc}</div>
       <div class="gal-tags"><span class="gal-tag">🧩 ${t.interactions}</span><span class="gal-tag">📄 ${t.pages} 页</span></div></div>
       <button class="gal-open">打开并编辑 →</button>`;
@@ -1371,10 +1576,9 @@ function bindAll(){
 
 /* ===================== 启动 ===================== */
 bindAll();
-renderAll();
+loadTour();                 // 打开即见：功能导览 + 组件展厅（动效演示）
 setTimeout(fitZoom,100);
-renderGallery();
-showOv("ovGallery");
+toast("欢迎使用 CourseForge · 打开即见「组件展厅」，点 🏠 示例画廊切换其他课件");
 </script>
 </body>
 </html>
