@@ -6,6 +6,9 @@
 
 ---
 
+> 🌐 **在线体验（无需下载，浏览器直接打开）：[courseforge 在线版](https://nmww.github.io/courseforge/)**
+> 基础编辑、PPT 导入、内置互动组件（答题 / 投票 / 拖拽）即开即用；「调用 WorkBuddy 生成新互动」需本机运行 WorkBuddy。
+
 **10 秒上手：** 双击打开 [`course-editor/CourseForge.standalone.html`](course-editor/CourseForge.standalone.html)（或 `index.html`）→ 选一套模板 / 导入你的 PPT → 在需要互动的页面拖一个「🌐 HTML 交互容器」→ 点「调用 WorkBuddy 生成」或直接「插入内置组件」。全程不需要装任何软件，断网也能用。
 
 **下载即用：** 把整个仓库（或只取 `course-editor/` 文件夹）拷到任意电脑即可。分发给学生时，导出「离线课件包」单 HTML，U 盘 / 微信发送，解压直接打开，**断网可运行**。
