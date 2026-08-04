@@ -209,6 +209,7 @@
   .pg .thumb .badge{position:absolute;right:5px;bottom:5px;background:rgba(37,99,235,.92);color:#fff;font-size:10px;padding:1px 6px;border-radius:9px;pointer-events:none;z-index:3;}
   .pg .thumb .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:linear-gradient(135deg,#1e293b,#312e81);color:#cbd5e1;font-size:11px;text-align:center;padding:6px;}
   .pg .thumb .phic{font-size:26px;}
+  .pg .thumb .phs{font-size:10px;color:#94a3b8;opacity:.85;}
   .pg .thumb .pht{font-weight:600;color:#e2e8f0;}
   .pg .meta{display:flex;align-items:center;justify-content:space-between;padding:4px 6px;font-size:11px;}
   .pg .meta .n{color:#e2e8f0;}
@@ -303,7 +304,7 @@
 
   /* gallery (preview landing) */
   #ovGallery .modal{width:min(960px,94vw);max-height:90vh;}
-  .gal-head{padding:18px 20px;border-bottom:1px solid var(--line);}
+  .gal-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px;}
   .gal-head h2{margin:0 0 4px;font-size:20px;}
   .gal-head p{margin:0;font-size:13px;color:var(--muted);}
   .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;padding:18px 20px;}
@@ -487,8 +488,11 @@
   <div class="overlay" id="ovGallery">
     <div class="modal">
       <div class="gal-head">
-        <h2>🏠 示例画廊 · 打开即改</h2>
-        <p>选一套示例课件，点「打开并编辑」即可载入编辑器，在它基础上修改、增删互动。也支持「📚 模板库」「✨ 示例课件」「📥 导入PPT」。</p>
+        <div style="flex:1;">
+          <h2>🏠 示例画廊 · 打开即改</h2>
+          <p>选一套示例课件，点「打开并编辑」即可载入编辑器，在它基础上修改、增删互动。也支持「📚 模板库」「✨ 示例课件」「📥 导入PPT」。</p>
+        </div>
+        <button class="x" data-close="ovGallery" aria-label="关闭">×</button>
       </div>
       <div class="gal-grid" id="galleryList"></div>
     </div>
@@ -16719,18 +16723,24 @@ function renderPages(){
   box.innerHTML="";
   App.pages.forEach((p,i)=>{
     const d=document.createElement("div"); d.className="pg"+(i===App.current?" active":"");
-    const hasBase=!!p.base;
+    const baseStr = (typeof p.base==="string") ? p.base : (p.base && p.base.type==="html" ? p.base.html : "");
+    const baseImg = (p.base && p.base.type==="image") ? p.base.src : "";
+    const hasBaseHtml = !!baseStr;
+    const hasBaseImg = !!baseImg;
+    const hasWidget = p.elements.find(e=>e.type==="interaction"&&e.html);
     let thumbInner;
-    if(hasBase && p.base.type==="html"){
-      // 基础层真实缩略图：把 960x540 的底层内容按比例缩放
-      thumbInner=`<div class="mini"><div class="mini-base">${p.base.html||""}</div></div>`;
-    } else if(hasBase && p.base.type==="image"){
-      thumbInner=`<div class="mini"><img src="${p.base.src}" style="width:960px;height:540px;object-fit:cover;display:block"></div>`;
-    } else if(p.elements.find(e=>e.type==="interaction"&&e.html)){
+    if(hasBaseHtml){
+      // 基础层真实缩略图：把 960x540 的底层内容按比例缩放（兼容 base 为字符串或 {type,html}）
+      thumbInner=`<div class="mini"><div class="mini-base">${baseStr}</div></div>`;
+    } else if(hasBaseImg){
+      thumbInner=`<div class="mini"><img src="${baseImg}" style="width:960px;height:540px;object-fit:cover;display:block"></div>`;
+    } else if(hasWidget){
       // 互动页：缩略图内嵌真实 iframe 首帧，所见即所得
       thumbInner=`<div class="mini th-widget" data-th="${i}"></div>`;
     } else {
-      thumbInner=`<div class="ph"><div class="phic">🧩</div><div class="pht">${esc(p.name)}</div></div>`;
+      const els=p.elements.map(e=>e.type);
+      const sum=els.length?els.join(" · "):"空白页";
+      thumbInner=`<div class="ph"><div class="phic">📄</div><div class="pht">${esc(p.name)}</div><div class="phs">${sum}</div></div>`;
     }
     const badge=p.elements.length?`<div class="badge">🧩 ${p.elements.length}</div>`:"";
     d.innerHTML=`<div class="thumb">${thumbInner}${badge}</div>
@@ -16761,8 +16771,9 @@ function renderStage(){
   // base layer (fixed, not affected by AI)
   const base=document.createElement("div"); base.className="base";
   if(p.base){
+    const baseHtml = (typeof p.base==="string") ? p.base : (p.base.type==="html" ? p.base.html : "");
     if(p.base.type==="image"){ const im=document.createElement("img"); im.src=p.base.src; base.appendChild(im); }
-    else if(p.base.type==="html"){ const d=document.createElement("div"); d.className="basehtml"; d.style.cssText="width:"+W+"px;height:"+H+"px;transform-origin:top left;"; d.innerHTML=p.base.html; base.appendChild(d); fitBase(d); }
+    else if(baseHtml){ const d=document.createElement("div"); d.className="basehtml"; d.style.cssText="width:"+W+"px;height:"+H+"px;transform-origin:top left;"; d.innerHTML=baseHtml; base.appendChild(d); fitBase(d); }
   }
   stage.appendChild(base);
   // elements (interaction layer)
@@ -17389,8 +17400,8 @@ function mkWidgetPage(name,html){
 }
 function loadTour(){
   App.pages=[]; App.current=0; App.sel=null;
-  App.pages.push(newPage(sCover({grad:"linear-gradient(135deg,#4f46e5,#7c3aed)",kicker:"离线网页课件编辑器 · CourseForge",title:"让每一页课件都「动」起来",subtitle:"基础层 + AI 互动层 · 打开即见组件展厅"}), "封面"));
-  App.pages.push(newPage(sFeatures(), "① 为什么不一样"));
+  App.pages.push(newPage({type:"html",html:sCover({grad:"linear-gradient(135deg,#4f46e5,#7c3aed)",kicker:"离线网页课件编辑器 · CourseForge",title:"让每一页课件都「动」起来",subtitle:"基础层 + AI 互动层 · 打开即见组件展厅"})}, "封面"));
+  App.pages.push(newPage({type:"html",html:sFeatures()}, "① 为什么不一样"));
   App.pages.push(mkWidgetPage("② 数字滚动", mkCounter(1280,"累计学习人次","+","#2563eb")));
   App.pages.push(mkWidgetPage("③ 打字机动效", mkTypewriter(["欢迎来到 CourseForge","让课件从‘读’变成‘玩’"],"#7c3aed")));
   App.pages.push(mkWidgetPage("④ 翻转卡片", mkFlipCard("点击翻转：光合作用是什么？","植物利用光把 CO₂ 和水合成有机物","#0891b2")));
@@ -17398,7 +17409,7 @@ function loadTour(){
   App.pages.push(mkWidgetPage("⑥ 庆祝撒花", mkConfetti("太棒了，你答对啦！","#db2777")));
   App.pages.push(mkWidgetPage("⑦ 时间轴步骤", mkTimeline(["提出问题","设计方案","动手实践","展示成果","反思迭代"],"#b45309")));
   App.pages.push(mkWidgetPage("⑧ 滚动标语", mkMarquee("CourseForge · 离线网页课件编辑器 · 基础层 + AI 互动层","#0891b2")));
-  App.pages.push(newPage(sContent({accent:"#7c3aed",kicker:"开始创作",title:"下一步，轮到你了",bullets:["点顶部「🏠 示例画廊」挑一套学科课件改","点「📚 模板库」从空白或示例起步","拖一个「🌐 HTML 交互容器」叠互动"]}), "⑨ 开始创作"));
+  App.pages.push(newPage({type:"html",html:sContent({accent:"#7c3aed",kicker:"开始创作",title:"下一步，轮到你了",bullets:["点顶部「🏠 示例画廊」挑一套学科课件改","点「📚 模板库」从空白或示例起步","拖一个「🌐 HTML 交互容器」叠互动"]})}, "⑨ 开始创作"));
   App.current=0; renderAll();
 }
 
@@ -17524,7 +17535,7 @@ function renderGallery(){
 }
 /* ============ 编程接口（借鉴 bento 的 window.bento 表面，便于 AI/外部编排） ============ */
 window.CourseForge = {
-  version:"0.3.0",
+  version:"0.6.0",
   getDoc(){ return { theme:App.theme, pages:App.pages.map(p=>({name:p.name, base:p.base, elements:p.elements.map(e=>{const c=Object.assign({},e);delete c._live;return c;})})) }; },
   loadDoc(doc){ if(!doc||!doc.pages) return false;
     App.theme=Object.assign({},App.theme,doc.theme||{});
@@ -17745,6 +17756,8 @@ function bindAll(){
   $("#btnZoomOut").onclick=()=>setZoom(App.zoom-0.1);
 
   $$("[data-close]").forEach(b=>b.onclick=()=>closeOv(b.dataset.close));
+  // 点击遮罩空白处（非弹窗内部）即可关闭，避免「只能选一个才能关」的尴尬
+  $$(".overlay").forEach(ov=>{ ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeOv(ov.id); }); });
   $$(".toolbox [data-add]").forEach(b=>b.onclick=()=>addEl(b.dataset.add));
   $("#tbImpHtml").onclick=()=>{ let el=App.sel?curPage().elements.find(x=>x.id===App.sel):null; if(!el||el.type!=="interaction"){ addEl("interaction"); el=curPage().elements.find(x=>x.id===App.sel); } if(el){ $("#fileHTML").dataset.target=el.id; $("#fileHTML").click(); } else { toast("请先新建或导入一页"); } };
   $("#tbDel").onclick=()=>{ if(App.sel) removeEl(App.sel); };
