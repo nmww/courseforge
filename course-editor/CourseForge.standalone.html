@@ -292,6 +292,25 @@
   .tpl-card .nm{font-weight:700;font-size:14px;margin:6px 0 4px;}
   .tpl-card .ds{font-size:12px;color:var(--muted);line-height:1.5;}
 
+  /* gallery (preview landing) */
+  #ovGallery .modal{width:min(960px,94vw);max-height:90vh;}
+  .gal-head{padding:18px 20px;border-bottom:1px solid var(--line);}
+  .gal-head h2{margin:0 0 4px;font-size:20px;}
+  .gal-head p{margin:0;font-size:13px;color:var(--muted);}
+  .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;padding:18px 20px;}
+  .gal-card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column;transition:.15s;}
+  .gal-card:hover{box-shadow:0 8px 24px rgba(15,23,42,.12);transform:translateY(-3px);border-color:#cbd5e1;}
+  .gal-top{height:74px;display:flex;align-items:center;gap:10px;padding:0 14px;color:#fff;}
+  .gal-ic{font-size:30px;}
+  .gal-subj{font-size:13px;font-weight:700;letter-spacing:1px;opacity:.95;}
+  .gal-body{padding:12px 14px;flex:1;}
+  .gal-name{font-weight:700;font-size:14.5px;line-height:1.35;min-height:40px;}
+  .gal-desc{font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px;}
+  .gal-tags{display:flex;gap:6px;margin-top:10px;}
+  .gal-tag{font-size:11px;color:#475569;background:#f1f5f9;border-radius:6px;padding:2px 8px;}
+  .gal-open{margin:0 14px 14px;border:none;background:var(--brand);color:#fff;border-radius:9px;padding:9px;font-size:13px;cursor:pointer;transition:.15s;}
+  .gal-open:hover{background:var(--brand-d);}
+
   /* backup list */
   .bk-item{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
   .bk-item .meta{flex:1;min-width:0;}
@@ -306,6 +325,7 @@
     <div class="sep"></div>
     <button class="btn sm" id="btnImport">📥 导入PPT</button>
     <button class="btn sm" id="btnTemplates">📚 模板库</button>
+    <button class="btn sm" id="btnGallery">🏠 示例画廊</button>
     <button class="btn sm" id="btnDemo">✨ 示例课件</button>
     <button class="btn sm" id="btnAddPage">➕ 新页面</button>
     <div class="sep"></div>
@@ -449,6 +469,17 @@
         </div>
         <div id="bkList"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Gallery / 示例画廊（打开即见丰富示例） -->
+  <div class="overlay" id="ovGallery">
+    <div class="modal">
+      <div class="gal-head">
+        <h2>🏠 示例画廊 · 打开即改</h2>
+        <p>选一套示例课件，点「打开并编辑」即可载入编辑器，在它基础上修改、增删互动。也支持「📚 模板库」「✨ 示例课件」「📥 导入PPT」。</p>
+      </div>
+      <div class="gal-grid" id="galleryList"></div>
     </div>
   </div>
 
@@ -17027,12 +17058,177 @@ function unit4VoteWidget(){
 <\/script></body></html>`;
 }
 
-/* ===================== 模板库 ===================== */
-const TEMPLATES = [
-  { key:"unit4", ic:"🎨", name:"超能AI工坊 · 第04单元 点亮创意表达", desc:"封面+单元导入+知识讲解(含预填投票)+实践任务，可直接替换基础层。", load:loadUnit4 },
-  { key:"float", ic:"🌊", name:"示例课件 · 浮力与阿基米德原理", desc:"物理示范：1 个待生成交互容器，适合体验 WorkBuddy 生成。", load:loadDemo },
-  { key:"blank", ic:"📄", name:"空白课件", desc:"从零开始，自己搭建基础层与互动。", load:()=>{ App.pages=[newPage(null,"空白页")]; App.current=0; App.sel=null; renderAll(); toast("已新建空白课件"); } },
+/* ===================== 示例 / 模板库（丰富版） ===================== */
+/* 复用页面构件：封面 / 内容 两种底层基础层，统一视觉语言，便于批量造示例 */
+function sCover(o){
+  return `<div style="width:960px;height:540px;background:${o.grad};color:#fff;display:flex;flex-direction:column;justify-content:center;padding:78px;box-sizing:border-box;">
+    ${o.kicker?`<div style="font-size:16px;opacity:.85;letter-spacing:4px;">${o.kicker}</div>`:""}
+    <div style="font-size:56px;font-weight:900;margin-top:14px;line-height:1.14;">${o.title}</div>
+    ${o.subtitle?`<div style="font-size:22px;opacity:.92;margin-top:16px;">${o.subtitle}</div>`:""}
+    ${o.tag?`<div style="margin-top:28px;font-size:14px;opacity:.7;">${o.tag}</div>`:""}
+  </div>`;
+}
+function sContent(o){
+  return `<div style="width:960px;height:540px;background:${o.bg||"#fff"};padding:54px 66px;box-sizing:border-box;font-family:'Microsoft YaHei';color:${o.text||"#0f172a"};">
+    ${o.kicker?`<div style="color:${o.accent||"#2563eb"};font-size:18px;letter-spacing:2px;">${o.kicker}</div>`:""}
+    <div style="font-size:34px;font-weight:800;margin:6px 0 16px;">${o.title}</div>
+    ${o.lead?`<div style="font-size:20px;line-height:1.9;color:#334155;">${o.lead}</div>`:""}
+    ${o.bullets?`<ul style="font-size:18px;line-height:2;margin-top:12px;color:#334155;">${o.bullets.map(b=>"<li>"+b+"</li>").join("")}</ul>`:""}
+  </div>`;
+}
+/* 互动构件工厂（遵循 Widget Spec：主题变量 + cf:activate + cf:event） */
+function mkQuiz(q, opts, correct, brand){
+  brand=brand||"#2563eb";
+  let html=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#f8fafc;--cf-text:#0f172a}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;display:flex;flex-direction:column;justify-content:center;padding:7%}
+  h3{margin:0 0 4%;font-size:clamp(13px,3.6vw,18px);line-height:1.4}
+  .opt{padding:3% 4%;border:1px solid #e5e7eb;border-radius:10px;margin:2% 0;cursor:pointer;font-size:clamp(12px,3.2vw,15px);transition:.15s}
+  .opt:hover{background:#eff6ff}.opt.ok{background:#dcfce7;border-color:#16a34a}.opt.no{background:#fee2e2;border-color:#dc2626}
+  .bar{height:8px;background:#e5e7eb;border-radius:4px;margin-top:5%;overflow:hidden}.bar>i{display:block;height:100%;width:0;background:var(--cf-brand);transition:.4s}
+</style></head><body><div class="wrap">
+  <h3>📝 ${q}</h3><div id="opts"></div><div class="bar"><i id="b"></i></div>
+</div><script>
+  var OPTS=${JSON.stringify(opts)}, CORRECT=${correct};
+  var box=document.getElementById('opts');
+  OPTS.forEach(function(t,i){var d=document.createElement('div');d.className='opt';d.textContent=t;d.onclick=function(){answer(d,i===CORRECT);};box.appendChild(d);});
+  function answer(el,ok){document.querySelectorAll('.opt').forEach(function(x){x.style.pointerEvents='none';});el.classList.add(ok?'ok':'no');
+    if(ok){document.getElementById('b').style.width='100%';setTimeout(function(){parent.postMessage({source:'cf-widget',type:'cf:event',event:'complete',score:100},'*');},150);}}
+  window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate'){document.getElementById('b').style.width='0';}});
+<\/script></body></html>`;
+  return html;
+}
+function mkVote(title, choices, brand){
+  brand=brand||"#2563eb";
+  const items=choices.map(c=>`<div><div class="v" onclick="vote(this)">${c}</div><div class="s">0</div></div>`).join("");
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#eef2ff;--cf-text:#0f172a}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%}
+  h3{margin:0;font-size:clamp(13px,3.6vw,18px);color:var(--cf-brand);text-align:center;padding:0 6%}
+  .b{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .v{padding:14px 20px;border-radius:14px;background:#fff;border:2px solid var(--cf-brand);cursor:pointer;font-size:clamp(16px,4vw,22px);transition:.15s}
+  .v:hover{background:#dbeafe}.s{font-size:12px;color:#64748b;text-align:center;margin-top:4px}
+</style></head><body><div class="wrap"><h3>🗳 ${title}</h3><div class="b">${items}</div></div>
+<script>function vote(el){var s=el.nextElementSibling;s.textContent=(+s.textContent)+1;parent.postMessage({source:'cf-widget',type:'cf:event',event:'interact',detail:el.textContent.trim()},'*');}
+window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate'){document.querySelectorAll('.s').forEach(function(x){x.textContent='0';});}});<\/script></body></html>`;
+}
+function mkDrag(q, chips, zones, brand){
+  brand=brand||"#16a34a";
+  const c=chips.map(x=>`<div class="chip" draggable="true" id="${x.id}">${x.label}</div>`).join("");
+  const z=zones.map(x=>`<div class="drop" data-z="${x.id}" ondragover="event.preventDefault()" ondrop="drop(this)">${x.label}</div>`).join("");
+  let map={}; zones.forEach(z=>{map[z.id]=z.match;});
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:${brand};--cf-bg:#f0fdf4;--cf-text:#0f172a}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%;padding:6%}
+  h3{margin:0;font-size:clamp(13px,3.6vw,18px);color:#166534;text-align:center}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .chip{padding:10px 14px;background:#fff;border:2px solid var(--cf-brand);border-radius:10px;cursor:grab;font-size:clamp(12px,3vw,15px)}
+  .drop{min-width:120px;height:64px;border:2px dashed var(--cf-brand);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--cf-brand);font-size:13px;padding:4px 10px;text-align:center}
+</style></head><body><div class="wrap"><h3>🔀 ${q}</h3><div class="row">${c}</div><div class="row">${z}</div></div>
+<script>var MAP=${JSON.stringify(map)};
+document.querySelectorAll('.chip').forEach(function(ch){ch.ondragstart=function(e){e.dataTransfer.setData('id',ch.id);};});
+function drop(zone){var id=event.dataTransfer.getData('id');if(MAP[zone.dataset.z]===id){zone.textContent='✓';zone.style.background='#dcfce7';parent.postMessage({source:'cf-widget',type:'cf:event',event:'complete',score:100},'*');}else{zone.style.background='#fee2e2';setTimeout(function(){zone.style.background='';},400);}}
+window.addEventListener('message',function(e){if(e.data&&e.data.type==='cf:activate'){document.querySelectorAll('.drop').forEach(function(x){x.textContent=x.dataset.z;x.style.background='';});}});<\/script></body></html>`;
+}
+/* 示例构建器：用声明式 spec 生成多页课件（封面 + 内容 + 互动） */
+function buildExample(spec){
+  App.pages=[]; App.current=0; App.sel=null;
+  if(spec.theme) App.theme=Object.assign({}, App.theme, spec.theme);
+  spec.pages.forEach(pg=>{
+    const slide=pg.slide;
+    const base=slide?{type:"html",html:(pg.kind==="cover"?sCover(slide):sContent(slide))}:null;
+    const page=newPage(base, pg.name);
+    (pg.widgets||[]).forEach(w=>{
+      page.elements.push({id:nid(),type:"interaction",x:w.x,y:w.y,w:w.w,h:w.h,rot:0,visible:true,html:w.html,src:"",title:w.title,autoLoad:true,perms:{camera:false,microphone:false,sameOrigin:false}});
+    });
+    App.pages.push(page);
+  });
+  renderAll();
+}
+/* ============ 示例清单（预览画廊 + 模板库共用） ============ */
+const EXAMPLES = [
+  { key:"ai-unit4", subject:"AI 素养", color:"#7c3aed", ic:"🎨", interactions:"投票", pages:4,
+    name:"超能AI工坊 · 第04单元 点亮创意表达", desc:"封面+单元导入+知识讲解(预填投票)+实践任务，可直接替换基础层。", load:loadUnit4 },
+  { key:"physics-float", subject:"初中物理", color:"#0ea5e9", ic:"🌊", interactions:"拖拽", pages:3,
+    name:"浮力与阿基米德原理", desc:"物理示范：知识页预填拖拽配对，体验互动编辑。",
+    load:()=>buildExample({ theme:{primary:"#0ea5e9"}, pages:[
+      {kind:"cover",name:"封面",slide:{grad:"linear-gradient(135deg,#0369a1,#0ea5e9)",kicker:"初中物理 · 八年级",title:"浮力与阿基米德原理",subtitle:"—— 让知识‘动’起来的一节课"}},
+      {kind:"content",name:"知识点",slide:{accent:"#0ea5e9",kicker:"§3.2 浮力",title:"什么是浮力？",lead:"浸在液体中的物体受到液体向上托的力，叫做浮力。方向：竖直向上。大小：F浮 = G排 = ρ液gV排。",bullets:["浮力总竖直向上","阿基米德原理：F浮=G排","浮沉取决于浮力与重力关系"]},
+        widgets:[{x:600,y:295,w:330,h:210,title:"浮沉配对",html:mkDrag("把物体拖到正确的浮沉结果",[{id:"wood",label:"木块"},{id:"iron",label:"铁块"},{id:"oil",label:"油滴"}],[{id:"float",label:"漂浮",match:"wood"},{id:"sink",label:"下沉",match:"iron"},{id:"mid",label:"悬浮",match:"oil"}],"#0ea5e9")}]},
+      {kind:"content",name:"小结",slide:{bg:"#0f172a",text:"#e2e8f0",accent:"#7dd3fc",kicker:"本节小结",title:"本节小结",bullets:["浮力的存在与方向","阿基米德原理公式","物体的浮沉条件"]}}
+    ]}) },
+  { key:"math-pytha", subject:"初中数学", color:"#16a34a", ic:"📐", interactions:"答题", pages:3,
+    name:"勾股定理", desc:"从定理到实际应用，页内嵌选择题小测。",
+    load:()=>buildExample({ theme:{primary:"#16a34a"}, pages:[
+      {kind:"cover",name:"封面",slide:{grad:"linear-gradient(135deg,#14532d,#16a34a)",kicker:"初中数学 · 八年级",title:"勾股定理",subtitle:"a² + b² = c² 的奇妙世界"}},
+      {kind:"content",name:"定理",slide:{accent:"#16a34a",kicker:"核心定理",title:"直角三角形两直角边平方和等于斜边平方",lead:"若直角边为 a、b，斜边为 c，则：",bullets:["a² + b² = c²","已知两边可求第三边","逆定理：满足 a²+b²=c² 则为直角"]},
+        widgets:[{x:610,y:295,w:320,h:215,title:"勾股小测",html:mkQuiz("已知 a=3, b=4，则 c = ?",["5","6","7","12"],0,"#16a34a")}]},
+      {kind:"content",name:"应用",slide:{accent:"#16a34a",kicker:"实际应用",title:"生活中哪里用得到？",bullets:["测量不可达物体的高度","导航与定位","建筑结构稳定性"]}}
+    ]}) },
+  { key:"chinese-poem", subject:"小学语文", color:"#db2777", ic:"📜", interactions:"投票", pages:3,
+    name:"古诗诵读 ·《春晓》", desc:"唐诗诵读课：诗文赏析 + 背诵互动投票。",
+    load:()=>buildExample({ theme:{primary:"#db2777"}, pages:[
+      {kind:"cover",name:"封面",slide:{grad:"linear-gradient(135deg,#9d174d,#db2777)",kicker:"小学语文 · 古诗诵读",title:"春 晓",subtitle:"孟浩然 · 唐诗诵读课"}},
+      {kind:"content",name:"诗文",slide:{accent:"#db2777",kicker:"诗文赏析",title:"《春晓》",lead:"春眠不觉晓，处处闻啼鸟。<br>夜来风雨声，花落知多少。<br><span style='font-size:15px;color:#94a3b8'>—— 描绘春日清晨的生机与惜春之情</span>"}},
+      {kind:"content",name:"互动",slide:{accent:"#db2777",kicker:"一起来读诗",title:"你会背诵《春晓》吗？"},
+        widgets:[{x:250,y:230,w:460,h:230,title:"背诵投票",html:mkVote("你会背诵《春晓》吗？",["会，已背熟 ✅","正在努力学 📖","还不太会 🌱"],"#db2777")}]}
+    ]}) },
+  { key:"english-tense", subject:"高中英语", color:"#0891b2", ic:"🔤", interactions:"投票", pages:3,
+    name:"时态辨析 · 一般现在 vs 现在进行", desc:"语法对比 + 即时投票练手。",
+    load:()=>buildExample({ theme:{primary:"#0891b2"}, pages:[
+      {kind:"cover",name:"封面",slide:{grad:"linear-gradient(135deg,#0e7490,#0891b2)",kicker:"高中英语 · 语法",title:"一般现在时 vs 现在进行时",subtitle:"When to use which?"}},
+      {kind:"content",name:"对比",slide:{accent:"#0891b2",kicker:"对比",title:"两种时态怎么分？",bullets:["一般现在时：习惯、真理、常态","现在进行时：此刻正在发生","标志词：often/always vs now/look!"]}},
+      {kind:"content",name:"互动",slide:{accent:"#0891b2",kicker:"练一练",title:"下面哪句用现在进行时？"},
+        widgets:[{x:230,y:230,w:500,h:230,title:"时态投票",html:mkVote("哪一句是现在进行时？",["She reads books.","She is reading now.","The sun rises."],"#0891b2")}]}
+    ]}) },
+  { key:"chem-periodic", subject:"高中化学", color:"#ca8a04", ic:"⚗️", interactions:"答题", pages:3,
+    name:"元素周期律", desc:"同周期递变规律 + 选择题自测。",
+    load:()=>buildExample({ theme:{primary:"#ca8a04"}, pages:[
+      {kind:"cover",name:"封面",slide:{grad:"linear-gradient(135deg,#854d0e,#ca8a04)",kicker:"高中化学",title:"元素周期律",subtitle:"同周期 / 同主族的递变规律"}},
+      {kind:"content",name:"规律",slide:{accent:"#ca8a04",kicker:"规律",title:"同周期从左到右",bullets:["原子半径逐渐减小","金属性减弱、非金属性增强","最高价氧化物水化物碱性减弱"]}},
+      {kind:"content",name:"互动",slide:{accent:"#ca8a04",kicker:"自测",title:"小测验"},
+        widgets:[{x:610,y:295,w:320,h:215,title:"周期律小测",html:mkQuiz("同一周期元素，从左到右原子半径如何变化？",["逐渐增大","逐渐减小","不变","先增后减"],1,"#ca8a04")}]}
+    ]}) },
+  { key:"bio-cell", subject:"初中生物", color:"#059669", ic:"🧬", interactions:"拖拽", pages:3,
+    name:"细胞的结构与功能", desc:"认知细胞‘器官’ + 结构-功能拖拽配对。",
+    load:()=>buildExample({ theme:{primary:"#059669"}, pages:[
+      {kind:"cover",name:"封面",slide:{grad:"linear-gradient(135deg,#065f46,#059669)",kicker:"初中生物",title:"细胞的结构与功能",subtitle:"认识细胞的‘器官’"}},
+      {kind:"content",name:"结构",slide:{accent:"#059669",kicker:"结构",title:"细胞的主要结构",bullets:["细胞膜：保护与控制物质进出","细胞核：遗传控制中心","线粒体：能量工厂（呼吸）","叶绿体：光合作用场所"]}},
+      {kind:"content",name:"互动",slide:{accent:"#059669",kicker:"配对",title:"把结构拖到对应功能"},
+        widgets:[{x:300,y:250,w:360,h:230,title:"结构配对",html:mkDrag("把结构拖到对应功能",[{id:"chl",label:"叶绿体"},{id:"mit",label:"线粒体"},{id:"nuc",label:"细胞核"}],[{id:"photo",label:"光合作用",match:"chl"},{id:"resp",label:"呼吸作用",match:"mit"},{id:"ctrl",label:"控制中心",match:"nuc"}],"#059669")}]}
+    ]}) },
+  { key:"history-silkroad", subject:"历史", color:"#b45309", ic:"🐫", interactions:"投票", pages:3,
+    name:"丝绸之路", desc:"丝路主线梳理 + 兴趣投票。",
+    load:()=>buildExample({ theme:{primary:"#b45309"}, pages:[
+      {kind:"cover",name:"封面",slide:{grad:"linear-gradient(135deg,#92400e,#b45309)",kicker:"历史 · 中国古代史",title:"丝绸之路",subtitle:"一条连接东西方的商路"}},
+      {kind:"content",name:"路线",slide:{accent:"#b45309",kicker:"路线",title:"丝路主线",bullets:["起点：长安","经敦煌、西域","通往中亚、西亚、欧洲罗马","交流：丝绸、瓷器、香料、技术"]}},
+      {kind:"content",name:"互动",slide:{accent:"#b45309",kicker:"聊一聊",title:"你最想重走哪一段？"},
+        widgets:[{x:230,y:230,w:500,h:230,title:"丝路投票",html:mkVote("你最想重走丝绸之路哪一段？",["长安—敦煌","敦煌—西域","西域—罗马"],"#b45309")}]}
+    ]}) },
+  { key:"cs-python", subject:"信息技术", color:"#4f46e5", ic:"💻", interactions:"答题", pages:3,
+    name:"Python 入门第一课", desc:"第一行代码 + 语法选择题。",
+    load:()=>buildExample({ theme:{primary:"#4f46e5"}, pages:[
+      {kind:"cover",name:"封面",slide:{grad:"linear-gradient(135deg,#3730a3,#4f46e5)",kicker:"信息技术",title:"Python 入门第一课",subtitle:"用代码和世界打招呼"}},
+      {kind:"content",name:"语法",slide:{accent:"#4f46e5",kicker:"基础语法",title:"你的第一行代码",lead:"<pre style='background:#0f172a;color:#e2e8f0;padding:14px 16px;border-radius:10px;font-size:15px;line-height:1.7;overflow:auto'>print(\"Hello, World!\")\n\nname = \"同学\"\nprint(\"你好，\" + name)</pre><div style='font-size:15px;color:#64748b;margin-top:10px'>变量用 = 赋值，print() 输出内容。</div>"}},
+      {kind:"content",name:"互动",slide:{accent:"#4f46e5",kicker:"自测",title:"小测验"},
+        widgets:[{x:610,y:295,w:320,h:215,title:"Python小测",html:mkQuiz("Python 中输出内容用哪个函数？",["echo","print","write","say"],1,"#4f46e5")}]}
+    ]}) },
+  { key:"corp-safety", subject:"企业培训", color:"#dc2626", ic:"🦺", interactions:"答题", pages:3,
+    name:"安全生产须知", desc:"上岗第一课：守则 + 安全选择题。",
+    load:()=>buildExample({ theme:{primary:"#dc2626"}, pages:[
+      {kind:"cover",name:"封面",slide:{grad:"linear-gradient(135deg,#991b1b,#dc2626)",kicker:"企业培训",title:"安全生产须知",subtitle:"上岗第一课"}},
+      {kind:"content",name:"守则",slide:{accent:"#dc2626",kicker:"守则",title:"作业前必须做到",bullets:["穿戴好劳保用品","检查设备与警示标识","确认应急预案","禁止违章操作"]}},
+      {kind:"content",name:"互动",slide:{accent:"#dc2626",kicker:"自测",title:"安全小测"},
+        widgets:[{x:610,y:295,w:320,h:215,title:"安全小测",html:mkQuiz("发现设备异常应首先？",["继续作业观察","立即停机并上报","自行拆卸修理","忽略小问题"],1,"#dc2626")}]}
+    ]}) },
+  { key:"blank", subject:"空白", color:"#64748b", ic:"📄", interactions:"自由", pages:1,
+    name:"空白课件", desc:"从零开始，自己搭建基础层与互动。",
+    load:()=>{ App.pages=[newPage(null,"空白页")]; App.current=0; App.sel=null; renderAll(); toast("已新建空白课件"); } },
 ];
+const TEMPLATES = EXAMPLES;
 function renderTemplates(){
   const box=$("#tplList"); box.innerHTML="";
   TEMPLATES.forEach(t=>{
@@ -17042,6 +17238,31 @@ function renderTemplates(){
     box.appendChild(d);
   });
 }
+/* ============ 预览画廊（打开即见丰富示例） ============ */
+function renderGallery(){
+  const box=$("#galleryList"); if(!box) return; box.innerHTML="";
+  EXAMPLES.forEach(t=>{
+    const d=document.createElement("div"); d.className="gal-card";
+    d.innerHTML=`<div class="gal-top" style="background:${t.color}"><span class="gal-ic">${t.ic}</span><span class="gal-subj">${t.subject}</span></div>
+      <div class="gal-body"><div class="gal-name">${t.name}</div><div class="gal-desc">${t.desc}</div>
+      <div class="gal-tags"><span class="gal-tag">🧩 ${t.interactions}</span><span class="gal-tag">📄 ${t.pages} 页</span></div></div>
+      <button class="gal-open">打开并编辑 →</button>`;
+    d.querySelector(".gal-open").onclick=()=>{ t.load(); closeOv("ovGallery"); toast("已载入示例："+t.name); };
+    box.appendChild(d);
+  });
+}
+/* ============ 编程接口（借鉴 bento 的 window.bento 表面，便于 AI/外部编排） ============ */
+window.CourseForge = {
+  version:"0.3.0",
+  getDoc(){ return { theme:App.theme, pages:App.pages.map(p=>({name:p.name, base:p.base, elements:p.elements.map(e=>{const c=Object.assign({},e);delete c._live;return c;})})) }; },
+  loadDoc(doc){ if(!doc||!doc.pages) return false;
+    App.theme=Object.assign({},App.theme,doc.theme||{});
+    App.pages=doc.pages.map(p=>({id:nid(),name:p.name||"页面",base:p.base||null,elements:(p.elements||[]).map(e=>Object.assign({},e,{id:nid()}))}));
+    App.current=0; App.sel=null; renderAll(); return true; },
+  openExample(key){ const t=EXAMPLES.find(x=>x.key===key); if(t){ t.load(); return true; } return false; },
+  examples(){ return EXAMPLES.map(e=>({key:e.key,name:e.name,subject:e.subject,interactions:e.interactions,desc:e.desc,pages:e.pages})); },
+  addPage, addEl
+};
 
 /* ===================== WorkBuddy 联动 ===================== */
 function wbConnect(){
@@ -17237,6 +17458,7 @@ function closeOv(id){ $("#"+id).classList.remove("show"); }
 function bindAll(){
   $("#btnImport").onclick=()=>$("#filePPTX").click();
   $("#btnTemplates").onclick=()=>{ renderTemplates(); showOv("ovTemplates"); };
+  $("#btnGallery").onclick=()=>{ renderGallery(); showOv("ovGallery"); };
   $("#btnDemo").onclick=loadDemo;
   $("#btnAddPage").onclick=()=>addPage(null,"新页面");
   $("#pgAdd").onclick=()=>addPage(null,"新页面");
@@ -17278,10 +17500,10 @@ function bindAll(){
 
 /* ===================== 启动 ===================== */
 bindAll();
-App.pages.push(newPage(null,"空白页"));
 renderAll();
 setTimeout(fitZoom,100);
-toast("欢迎使用 CourseForge · 点「📚 模板库」快速体验预制课件");
+renderGallery();
+showOv("ovGallery");
 </script>
 </body>
 </html>
