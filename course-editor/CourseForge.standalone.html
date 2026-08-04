@@ -291,6 +291,12 @@
   .right-tools .btn{background:rgba(255,255,255,.95);}
   /* 文件选择框：视觉隐藏但可点击（避免 display:none 被浏览器拦截程序化 click） */
   .hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;left:-9999px;}
+  /* present / 放映模式 */
+  .present-wrap{position:fixed;inset:0;background:#0b1220;display:flex;align-items:center;justify-content:center;}
+  .present-stage{position:absolute;inset:0;}
+  .present-iframe{width:100%;height:100%;border:none;background:#0b1220;}
+  .present-close{position:fixed;top:16px;right:18px;z-index:120;background:rgba(15,23,42,.85);color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:8px 14px;font-size:13px;cursor:pointer;}
+  .present-close:hover{background:#1e293b;}
   #importHidden{position:absolute;left:-99999px;top:0;width:960px;height:540px;overflow:hidden;}
   .kbd{font-family:monospace;background:#0f172a;color:#e2e8f0;padding:2px 6px;border-radius:4px;font-size:11px;}
 
@@ -346,6 +352,7 @@
     <button class="btn sm" id="btnSave">💾 保存工程</button>
     <button class="btn sm" id="btnOpen">📂 打开工程</button>
     <button class="btn sm" id="btnBackup">🗂 备份</button>
+    <button class="btn sm" id="btnPresent">▶ 放映</button>
     <button class="btn sm primary" id="btnExport">🚀 导出课件包</button>
     <div class="spacer"></div>
     <div class="wb">
@@ -484,6 +491,14 @@
     </div>
   </div>
 
+  <!-- Present / 编辑器内放映（复用播放内核，全屏预览） -->
+  <div class="overlay" id="ovPresent">
+    <div class="present-wrap">
+      <div id="presentStage" class="present-stage"></div>
+      <button class="present-close" data-close="ovPresent">✕ 退出放映（Esc）</button>
+    </div>
+  </div>
+
   <!-- Gallery / 示例画廊（打开即见丰富示例） -->
   <div class="overlay" id="ovGallery">
     <div class="modal">
@@ -504,7 +519,7 @@
   <script type="text/template" id="playerTpl">
 (function(){
   var DATA = __DATA__;
-  var W=960,H=540,cur=0,scale=1;
+  var W=960,H=540,cur=(DATA&&typeof DATA.start==='number')?DATA.start:0,scale=1;
   function theme(){ return (DATA&&DATA.theme)||{primary:"#2563eb"}; }
   function decorateWidget(html, th, name){
     if(!html) return "";
@@ -17535,7 +17550,7 @@ function renderGallery(){
 }
 /* ============ 编程接口（借鉴 bento 的 window.bento 表面，便于 AI/外部编排） ============ */
 window.CourseForge = {
-  version:"0.6.0",
+  version:"0.7.0",
   getDoc(){ return { theme:App.theme, pages:App.pages.map(p=>({name:p.name, base:p.base, elements:p.elements.map(e=>{const c=Object.assign({},e);delete c._live;return c;})})) }; },
   loadDoc(doc){ if(!doc||!doc.pages) return false;
     App.theme=Object.assign({},App.theme,doc.theme||{});
@@ -17710,20 +17725,32 @@ function openProject(file){
   }catch(e){ toast("工程文件解析失败"); } }; r.readAsText(file);
 }
 
-/* ===================== 导出单文件离线课件 ===================== */
-function exportPlayer(){
-  const data={ theme:App.theme, pages:App.pages };
-  // 避免交互 HTML 内的结束脚本标签提前终止导出文件自身的脚本
+/* ===================== 播放器内核（导出 / 放映共用） ===================== */
+function buildPlayerHTML(data){
+  // 避免交互 HTML 内的结束脚本标签提前终止播放器自身的脚本
   const json=JSON.stringify(data).replace(/<\/script>/gi,"<\\/script>");
   const playerSrc=document.getElementById("playerTpl").textContent.replace("__DATA__", json);
   const css="*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b1220;font-family:'Microsoft YaHei',sans-serif;overflow:hidden}#s{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}.stage{position:relative;background:#fff;overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.5)}.base{position:absolute;inset:0;overflow:hidden;pointer-events:none}.base img{width:100%;height:100%}.el{position:absolute}.el iframe{width:100%;height:100%;border:none;background:#fff}#nav{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(15,23,42,.8);padding:8px 14px;border-radius:30px;color:#fff;font-size:13px;z-index:10}#nav button{background:#1e293b;border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:15px}#nav button:hover{background:#334155}#fs{margin-left:6px}";
-  const html="<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'><title>离线课件</title><style>"+css+"</style></head><body>"
+  return "<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'><title>离线课件</title><style>"+css+"</style></head><body>"
     +"<div id='s'><div class='stage' id='stage'></div></div>"
     +"<div id='nav'><button id='prev'>‹</button><span id='pg'>1/1</span><button id='next'>›</button><button id='fs'>⛶</button></div>"
     +"<script>"+playerSrc+"<\/script></body></html>";
+}
+/* 导出单文件离线课件 */
+function exportPlayer(){
+  const html=buildPlayerHTML({ theme:App.theme, pages:App.pages });
   const blob=new Blob([html],{type:"text/html"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="离线课件.html"; a.click();
   toast("已导出单文件离线课件（双击即可播放，断网可用）");
+}
+/* 编辑器内「▶ 放映」：不导出、直接全屏预览（复用同一播放内核，从当前页开始） */
+function present(){
+  if(!App.pages.length){ toast("还没有页面可放映"); return; }
+  const html=buildPlayerHTML({ theme:App.theme, pages:App.pages, start:App.current||0 });
+  const box=$("#presentStage"); box.innerHTML="";
+  const ifr=document.createElement("iframe"); ifr.className="present-iframe"; ifr.srcdoc=html;
+  box.appendChild(ifr);
+  showOv("ovPresent");
 }
 
 /* ===================== 缩放 ===================== */
@@ -17749,6 +17776,7 @@ function bindAll(){
   $("#btnOpen").onclick=()=>$("#fileProject").click();
   $("#btnBackup").onclick=()=>{ renderBackups(); showOv("ovBackup"); };
   $("#btnExport").onclick=exportPlayer;
+  $("#btnPresent").onclick=present;
   $("#btnWB").onclick=wbConnect;
   $("#genGo").onclick=doGenerate;
   $("#thGo").onclick=()=>{ applyTheme(); closeOv("ovTheme"); };
@@ -17774,6 +17802,7 @@ function bindAll(){
 
   document.addEventListener("keydown",e=>{
     if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")return;
+    if(e.key==="Escape"){ if($("#ovPresent").classList.contains("show")) closeOv("ovPresent"); return; }
     if((e.key==="Delete"||e.key==="Backspace")&&App.sel){ e.preventDefault(); removeEl(App.sel); }
     if(e.key==="ArrowRight"&&e.ctrlKey){ App.current=clamp(App.current+1,0,App.pages.length-1);App.sel=null;renderAll(); }
     if(e.key==="ArrowLeft"&&e.ctrlKey){ App.current=clamp(App.current-1,0,App.pages.length-1);App.sel=null;renderAll(); }
