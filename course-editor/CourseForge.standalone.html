@@ -202,7 +202,14 @@
   .pages h4{font-size:12px;color:#64748b;margin:4px 4px 10px;text-transform:uppercase;letter-spacing:1px;}
   .pg{border:2px solid transparent;border-radius:8px;margin-bottom:10px;cursor:pointer;position:relative;background:#1e293b;}
   .pg.active{border-color:var(--brand);box-shadow:0 0 0 2px rgba(37,99,235,.3);}
-  .pg .thumb{height:90px;border-radius:6px 6px 0 0;overflow:hidden;background:#0b1220;display:flex;align-items:center;justify-content:center;font-size:30px;color:#334155;}
+  .pg .thumb{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#0b1220;border-radius:6px 6px 0 0;}
+  .pg .thumb .mini{position:absolute;top:0;left:0;width:960px;height:540px;transform-origin:0 0;}
+  .pg .thumb .mini-base{width:960px;height:540px;}
+  .pg .thumb .thiframe{width:960px;height:540px;border:none;background:#fff;transform-origin:0 0;}
+  .pg .thumb .badge{position:absolute;right:5px;bottom:5px;background:rgba(37,99,235,.92);color:#fff;font-size:10px;padding:1px 6px;border-radius:9px;pointer-events:none;z-index:3;}
+  .pg .thumb .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:linear-gradient(135deg,#1e293b,#312e81);color:#cbd5e1;font-size:11px;text-align:center;padding:6px;}
+  .pg .thumb .phic{font-size:26px;}
+  .pg .thumb .pht{font-weight:600;color:#e2e8f0;}
   .pg .meta{display:flex;align-items:center;justify-content:space-between;padding:4px 6px;font-size:11px;}
   .pg .meta .n{color:#e2e8f0;}
   .pg .ops{position:absolute;top:4px;right:4px;display:none;gap:2px;}
@@ -224,6 +231,8 @@
   .el.text .content div{width:100%;}
   .el.shape.rect .content,.el.shape.ellipse .content{border-radius:0;}
   .el.interaction iframe{width:100%;height:100%;border:none;background:#fff;}
+  .el.interaction .inter-ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:repeating-linear-gradient(45deg,#eff6ff,#eff6ff 12px,#dbeafe 12px,#dbeafe 24px);color:#2563eb;font-size:14px;text-align:center;padding:10px;line-height:1.5}
+  .el.interaction .inter-ph small{color:#64748b;font-size:11px}
   .el.interaction .mask{position:absolute;inset:0;z-index:2;}
   .el.interaction.live .mask{display:none;}
   .el .tag{position:absolute;top:-18px;left:0;font-size:10px;background:var(--brand);color:#fff;padding:1px 5px;border-radius:3px;white-space:nowrap;pointer-events:none;display:none;}
@@ -16697,13 +16706,35 @@ function newPage(base=null,name="新页面"){
   return { id:nid(), name, base, elements:[] };
 }
 function addPage(base,name){ App.pages.push(newPage(base,name)); App.current=App.pages.length-1; renderAll(); }
+var _pageSig="";
 function renderPages(){
-  const box=$("#pageList"); box.innerHTML="";
+  const box=$("#pageList");
+  const sig=App.pages.map(p=>p.name+"|"+(p.base?(p.base.type):"-")+"|"+p.elements.length+"|"+(p.base&&p.base.html?p.base.html.length:0)).join("#");
+  if(sig===_pageSig){
+    // 仅切换选中：不重建 DOM，避免缩略图 iframe 重绘闪烁
+    box.querySelectorAll(".pg").forEach((d,idx)=>d.classList.toggle("active",idx===App.current));
+    return;
+  }
+  _pageSig=sig;
+  box.innerHTML="";
   App.pages.forEach((p,i)=>{
     const d=document.createElement("div"); d.className="pg"+(i===App.current?" active":"");
-    const hasBase = !!p.base;
-    d.innerHTML = `<div class="thumb">${hasBase?"🖼️":"＋"}</div>
-      <div class="meta"><span class="n">${i+1}. ${p.name}</span><span>${p.elements.length}项</span></div>
+    const hasBase=!!p.base;
+    let thumbInner;
+    if(hasBase && p.base.type==="html"){
+      // 基础层真实缩略图：把 960x540 的底层内容按比例缩放
+      thumbInner=`<div class="mini"><div class="mini-base">${p.base.html||""}</div></div>`;
+    } else if(hasBase && p.base.type==="image"){
+      thumbInner=`<div class="mini"><img src="${p.base.src}" style="width:960px;height:540px;object-fit:cover;display:block"></div>`;
+    } else if(p.elements.find(e=>e.type==="interaction"&&e.html)){
+      // 互动页：缩略图内嵌真实 iframe 首帧，所见即所得
+      thumbInner=`<div class="mini th-widget" data-th="${i}"></div>`;
+    } else {
+      thumbInner=`<div class="ph"><div class="phic">🧩</div><div class="pht">${esc(p.name)}</div></div>`;
+    }
+    const badge=p.elements.length?`<div class="badge">🧩 ${p.elements.length}</div>`:"";
+    d.innerHTML=`<div class="thumb">${thumbInner}${badge}</div>
+      <div class="meta"><span class="n">${i+1}. ${esc(p.name)}</span></div>
       <div class="ops">
         <button data-act="dup" title="复制">⧉</button>
         <button data-act="del" title="删除">🗑</button>
@@ -16713,6 +16744,14 @@ function renderPages(){
     d.querySelector('[data-act="del"]').onclick=(e)=>{ e.stopPropagation(); if(App.pages.length<=1){toast("至少保留一页");return;} App.pages.splice(i,1); App.current=clamp(App.current,0,App.pages.length-1); App.sel=null; renderAll(); };
     box.appendChild(d);
   });
+  // 互动页缩略图：填充真实 iframe（首帧静态，不触发 cf:activate）
+  box.querySelectorAll(".th-widget").forEach(m=>{
+    const idx=+m.dataset.th; const p=App.pages[idx];
+    const w=p.elements.find(e=>e.type==="interaction"&&e.html);
+    if(w){ const ifr=document.createElement("iframe"); ifr.className="thiframe"; ifr.setAttribute("sandbox",buildSandbox(w)); ifr.srcdoc=decorateWidget(w.html,App.theme,w.title); m.appendChild(ifr); }
+  });
+  // 基础层缩略图按比例缩放（等布局稳定后执行，避免 clientWidth 取到 0）
+  requestAnimationFrame(()=>{ box.querySelectorAll(".thumb").forEach(t=>{ const m=t.querySelector(".mini"); if(m){ const s=(t.clientWidth||180)/960; m.style.transform="scale("+s+")"; } }); });
 }
 
 /* ===================== 渲染舞台 ===================== */
@@ -16752,18 +16791,25 @@ function renderEl(el){
     c.style.background=el.bg||"#2563eb"; c.style.border=(el.borderWidth||0)+"px solid "+(el.borderColor||"transparent");
     c.style.borderRadius=el.shape==="ellipse"?"50%":((el.radius||0)+"px");
   } else if(el.type==="interaction"){
-    const f=document.createElement("iframe");
-    f.setAttribute("sandbox", buildSandbox(el));
-    const allow=buildAllow(el); if(allow) f.setAttribute("allow", allow);
-    f.setAttribute("scrolling","no");
-    const src = el.html ? decorateWidget(el.html, App.theme, el.title) : (el.src||"");
-    if(src) f.srcdoc=src; else if(el.src) f.src=el.src;
-    f.addEventListener("load", ()=>{
-      if(el.autoLoad===false) return;
-      setTimeout(()=>{ try{ f.contentWindow.postMessage({__cf:true,type:"cf:activate",name:el.title||""},"*"); }catch(e){} }, 220);
-    });
-    c.appendChild(f);
-    const mask=document.createElement("div"); mask.className="mask"; c.appendChild(mask);
+    if(el.html || el.src){
+      const f=document.createElement("iframe");
+      f.setAttribute("sandbox", buildSandbox(el));
+      const allow=buildAllow(el); if(allow) f.setAttribute("allow", allow);
+      f.setAttribute("scrolling","no");
+      const src = el.html ? decorateWidget(el.html, App.theme, el.title) : (el.src||"");
+      if(src) f.srcdoc=src; else if(el.src) f.src=el.src;
+      f.addEventListener("load", ()=>{
+        if(el.autoLoad===false) return;
+        setTimeout(()=>{ try{ f.contentWindow.postMessage({__cf:true,type:"cf:activate",name:el.title||""},"*"); }catch(e){} }, 220);
+      });
+      c.appendChild(f);
+      const mask=document.createElement("div"); mask.className="mask"; c.appendChild(mask);
+    } else {
+      // 空容器：渲染友好占位，避免空白白框让用户误以为「页面坏了」
+      const ph=document.createElement("div"); ph.className="inter-ph";
+      ph.innerHTML="🌐<br><b>交互容器</b><br><small>点右侧「调用 WorkBuddy」或「插入内置组件」生成内容</small>";
+      c.appendChild(ph);
+    }
     d.classList.toggle("live", !!el._live);
     d.ondblclick=()=>{ el._live=!el._live; d.classList.toggle("live",el._live); };
   }
@@ -16950,7 +16996,7 @@ function loadDemo(){
   App.pages=[]; App.current=0; App.sel=null;
   App.pages.push(newPage({type:"html",html:demoSlide1()},"封面"));
   const p2=newPage({type:"html",html:demoSlide2()},"知识点");
-  p2.elements.push({id:nid(),type:"interaction",x:560,y:300,w:340,h:200,rot:0,visible:true,html:"",src:"",title:"浮力小测验",autoLoad:false,perms:{camera:false,microphone:false,sameOrigin:false}});
+  p2.elements.push({id:nid(),type:"interaction",x:560,y:300,w:340,h:200,rot:0,visible:true,html:mkQuiz("浮力方向是怎样的？",["向上","向下","向左","向右"],0,"#0ea5e9"),src:"",title:"浮力小测验",autoLoad:true,perms:{camera:false,microphone:false,sameOrigin:false}});
   App.pages.push(p2);
   App.pages.push(newPage({type:"html",html:demoSlide3()},"小结"));
   renderAll();
@@ -16998,7 +17044,7 @@ function loadUnit4(){
   // 页4 实践任务 + 空互动容器（待生成）
   const p4=newPage({type:"html",html:unit4Slide4()},"实践任务");
   p4.elements.push({id:nid(),type:"interaction",x:600,y:250,w:320,h:240,rot:0,visible:true,
-    html:"",src:"",title:"创意方案互动",autoLoad:false,perms:{camera:false,microphone:false,sameOrigin:false}});
+    html:unit4PlanWidget(),src:"",title:"创意方案互动",autoLoad:false,perms:{camera:false,microphone:false,sameOrigin:false}});
   App.pages.push(p4);
   renderAll();
   toast("已载入模板：超能AI工坊·第04单元 点亮创意表达（含预填投票）");
@@ -17065,6 +17111,26 @@ function unit4VoteWidget(){
   function vote(el){ var s=el.nextElementSibling; s.textContent=(+s.textContent)+1; parent.postMessage({source:'cf-widget',type:'cf:event',event:'interact',detail:el.textContent.trim()},'*'); }
   window.addEventListener('message',function(e){ if(e.data&&e.data.type==='cf:activate'){ document.querySelectorAll('.s').forEach(function(x){x.textContent='0';}); } });
 <\/script></body></html>`;
+}
+function unit4PlanWidget(){
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+  :root{--cf-brand:#7c3aed;--cf-bg:#eef2ff;--cf-text:#1e1b4b}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+  h3{margin:0;font-size:15px;color:var(--cf-brand);text-align:center}
+  .list{display:flex;flex-direction:column;gap:8px;width:90%}
+  .it{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #ddd6fe;border-radius:10px;padding:8px 10px;font-size:13px}
+  .ck{width:18px;height:18px;border-radius:5px;border:2px solid var(--cf-brand);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--cf-brand);font-weight:800;flex:none}
+  .it.done .ck{background:var(--cf-brand);color:#fff}
+  .it.done span{text-decoration:line-through;color:#94a3b8}
+  </style></head><body><div class="wrap">
+  <h3>✅ 我的创意方案清单</h3>
+  <div class="list">
+    <div class="it" onclick="this.classList.toggle('done')"><div class="ck">✓</div><span>选一个感兴趣的话题</span></div>
+    <div class="it" onclick="this.classList.toggle('done')"><div class="ck">✓</div><span>用 AI 产出一段素材</span></div>
+    <div class="it" onclick="this.classList.toggle('done')"><div class="ck">✓</div><span>完成右侧小互动</span></div>
+  </div>
+  </div></body></html>`;
 }
 
 /* ===================== 示例 / 模板库（丰富版） ===================== */
