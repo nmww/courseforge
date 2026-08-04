@@ -94,8 +94,11 @@ node build_singlefile.js     # → 重新生成 CourseForge.standalone.html（�
 ```
 courseforge/
 ├── README.md                      # 本文档（产品介绍）
+├── README_EN.md                   # English version
 ├── LICENSE                        # MIT
 ├── CHANGELOG.md
+├── assets/
+│   └── tip-qrcode.png             # 微信打赏二维码
 ├── course-editor/                 # 编辑器本体（产品 + 开发文件）
 │   ├── index.html                 # 编辑器主体（双击即用，引用 libs/）
 │   ├── CourseForge.standalone.html# 真正单文件版（依赖内联，统一分发用）
@@ -117,6 +120,43 @@ courseforge/
 - **AI 编排 API**：暴露 `window.courseforge` 脚本化表面（doc / loadDoc / validate），让 WorkBuddy 从「做素材」升级为「编排整本课件」。
 - **互动模板市场**：把优质 H5 沉淀为可复用模板，单独导出 / 导入。
 - **文档即文件**：让导出课件包内嵌工程 JSON，双击即可回编辑器二次编辑。
+
+## 致谢与参考（Acknowledgments & References）
+
+本项目在设计与开发过程中参考了以下优秀开源项目，特此致谢：
+
+| 项目 | 参考/借鉴内容 | 许可证 |
+|---|---|---|
+| [nyblnet/bento](https://github.com/nyblnet/bento) | 编辑器 UI 交互范式（缩略图预览、示例画廊、放映模式）、斜杠命令菜单、主题令牌等设计思路 | MIT |
+| [pptxjs](https://github.com/nickmoss404/pptxjs) | 浏览器端 PPTX 文件解析渲染核心 | MIT |
+| [Fabric.js](http://fabricjs.com/) | 画布拖拽、图层管理、对象序列化 | MIT |
+| [jQuery](https://jquery.com/) | DOM 操作与事件处理 | MIT |
+| [D3.js](https://d3js.org/) | 数据可视化绑定（图表/时间轴等组件底层） | BSD-3-Clause |
+| [JSZip](https://stuk.github.io/jszip/) | PPTX ZIP 包解析 | MIT / GPLv3 |
+
+> **著作权声明**：如果您在项目中引用了 CourseForge 的代码或设计思路，请在您的项目中保留本仓库链接及上述致谢信息，注明参考来源。尊重原创，共同推动教育工具生态发展。
+
+## 参与贡献（Contributing）
+
+欢迎每一位对教育工具有热情的开发者参与！您可以通过以下方式参与：
+
+- 💡 **提出优化建议** —— 在 [Issues](https://github.com/nmww/courseforge/issues) 中提交功能建议或改进思路。
+- 🐛 **反馈问题** —— 发现 Bug 请提 Issue，附上复现步骤和截图。
+- 💬 **讨论交流** —— 在 [Discussions](https://github.com/nmww/courseforge/discussions) 中分享使用心得、教学场景或技术方案。
+- 🔧 **提交 PR** —— 欢迎 Fork 后提交 Pull Request，我们会在第一时间 Review。
+
+> 本项目面向教育场景，特别欢迎一线教师提出真实教学中的痛点与需求——你们的声音是产品迭代的最高优先级。
+
+## ☕ 打赏支持（Support the Project）
+
+如果 CourseForge 对你的教学工作有帮助，欢迎打赏鼓励持续创作！
+
+<p align="center">
+  <img src="assets/tip-qrcode.png" alt="微信打赏" width="160" />
+</p>
+<p align="center">
+  <small>微信扫一扫 · 每一份打赏都是创作的动力 🙏</small>
+</p>
 
 ## License
 
