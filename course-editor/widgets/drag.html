@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{ --cf-brand:#16a34a; --cf-bg:#f0fdf4; --cf-text:#0f172a; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%}
+  h3{margin:0;font-size:clamp(14px,4vw,20px);color:#166534}
+  .row{display:flex;gap:4%}
+  .chip{padding:3% 5%;background:#fff;border:2px solid var(--cf-brand);border-radius:10px;cursor:grab;font-size:clamp(12px,3.5vw,15px)}
+  .drop{width:30%;height:28%;border:2px dashed var(--cf-brand);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--cf-brand);font-size:clamp(11px,3vw,13px)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h3>拖拽：把卡片放到正确区域</h3>
+    <div class="row">
+      <div class="chip" draggable="true" id="c1">木块</div>
+      <div class="chip" draggable="true" id="c2">铁块</div>
+    </div>
+    <div class="row">
+      <div class="drop" ondragover="event.preventDefault()" ondrop="done(this)">漂浮</div>
+      <div class="drop" ondragover="event.preventDefault()" ondrop="done(this)">下沉</div>
+    </div>
+  </div>
+<script>
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.ondragstart = e => e.dataTransfer.setData('id', c.id);
+  });
+  function done(zone){ zone.textContent='✓'; zone.style.background='#dcfce7';
+    parent.postMessage({source:'cf-widget',type:'cf:event',event:'complete',score:100},'*'); }
+</script>
+</body>
+</html>

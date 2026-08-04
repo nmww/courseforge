@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{ --cf-brand:#2563eb; --cf-bg:#f8fafc; --cf-text:#0f172a; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:'Microsoft YaHei',system-ui,sans-serif;background:var(--cf-bg);color:var(--cf-text)}
+  .wrap{height:100%;display:flex;flex-direction:column;justify-content:center;padding:6%}
+  h3{margin:0 0 4%;font-size:clamp(14px,4vw,20px)}
+  .opt{padding:3% 4%;border:1px solid #e5e7eb;border-radius:10px;margin:2% 0;cursor:pointer;font-size:clamp(12px,3.5vw,16px);transition:.15s}
+  .opt:hover{background:#eff6ff}
+  .opt.ok{background:#dcfce7;border-color:#16a34a}
+  .opt.no{background:#fee2e2;border-color:#dc2626}
+  .bar{height:8px;background:#e5e7eb;border-radius:4px;margin-top:5%;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--cf-brand);transition:.4s}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h3 id="q">题目加载中…</h3>
+    <div id="opts"></div>
+    <div class="bar"><i id="b"></i></div>
+  </div>
+<script>
+  // —— 示例数据，真实组件可由 prompt 生成不同内容 ——
+  const Q = { q:'下列哪个是浮力的方向？', a:['竖直向上','竖直向下','与重力方向相同'], correct:0 };
+  const box = document.getElementById('opts');
+  document.getElementById('q').textContent = Q.q;
+  Q.a.forEach((t,i)=>{
+    const d=document.createElement('div'); d.className='opt'; d.textContent=t;
+    d.onclick=()=>answer(d, i===Q.correct); box.appendChild(d);
+  });
+  function answer(el, ok){
+    document.querySelectorAll('.opt').forEach(x=>x.style.pointerEvents='none');
+    el.classList.add(ok?'ok':'no');
+    if(ok){ document.getElementById('b').style.width='100%';
+      setTimeout(()=>parent.postMessage({source:'cf-widget',type:'cf:event',event:'complete',score:100},'*'),150); }
+  }
+  // —— 生命周期：翻到本页时重置 ——
+  window.addEventListener('message', e=>{
+    if(e.data && e.data.type==='cf:activate'){ document.getElementById('b').style.width='0'; }
+  });
+</script>
+</body>
+</html>
