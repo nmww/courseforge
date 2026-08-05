@@ -4,14 +4,23 @@
   An <b>offline single-file HTML editor</b> that transforms traditional slides into a <b>"Base Layer + AI Interaction Layer"</b> web courseware — <b>offline, zero-install, zero-server</b>. Works with local WorkBuddy to generate interactive H5 content with one click.
 </p>
 
+<p align="center">
+  <a href="https://nmww.github.io/courseforge/"><b>Try it online</b></a> ·
+  <a href="https://github.com/nmww/courseforge/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/nmww/courseforge/discussions"><b>Discussions</b></a> ·
+  <a href="README.md"><b>中文</b></a>
+</p>
+
 ---
 
 > 🌐 **Try it online (no download needed, open in browser): [CourseForge Live](https://nmww.github.io/courseforge/)**
 > Basic editing, PPT import, built-in interactive widgets (quiz / vote / drag-drop) work out of the box; "Generate via WorkBuddy" requires running WorkBuddy locally.
 
-**10-second quick start:** Double-click [`course-editor/CourseForge.standalone.html`](course-editor/CourseForge.standalone.html) (or `index.html`) → pick a template or import your PPT → drag an "**🌐 HTML Interaction Container**" onto any page where you want interactivity → click "Generate via WorkBuddy" or "Insert Built-in Widget". No software to install, works offline.
+**Download the app:** Grab the single `CourseForge.standalone.html` from [GitHub Releases](https://github.com/nmww/courseforge/releases/latest) (~1.4 MB, no account, no installer, no internet). Open it in any modern browser and it **is** the editor. There are no installation steps because there is nothing to install.
 
-**Download & distribute:** Copy the whole repo (or just the `course-editor/` folder) to any computer. When distributing to students, export as a single "Offline Courseware Pack" HTML file — send via USB or WeChat, open directly, **runs without internet**.
+**10-second quick start:** Open it → pick a template or import your PPT → drag an "**🌐 HTML Interaction Container**" onto any page where you want interactivity → click "Generate via WorkBuddy" or "Insert Built-in Widget". Works offline.
+
+**Hand it to students:** Click "🚀 Export Courseware Pack" to get a single HTML file. Send it over USB or a messaging app — the recipient double-clicks and it plays. **Runs without internet**, nothing to install.
 
 ---
 
@@ -72,54 +81,70 @@ WorkBuddy returns self-contained HTML fragment (inline CSS/JS, loadable offline 
 
 `course-editor/index.html` is the main editor (Fabric.js drag canvas + layered rendering), PPT parsing uses browser-side pptxjs, interaction containers load WorkBuddy-generated H5 via controlled `iframe sandbox`; `build_singlefile.js` inlines dependencies into `CourseForge.standalone.html`; `workbuddy-bridge.js` is the reference implementation for the WorkBuddy-side WebSocket server. See [`course-editor/README.md`](course-editor/README.md) for details.
 
-## Security Model
+## Security Model, Honestly
 
 - Interaction iframes default to `sandbox="allow-scripts allow-forms allow-popups allow-modals allow-same-origin"`; camera/microphone requires teacher's **explicit opt-in** via container properties, which appends `allow-same-origin` and `allow="camera; microphone"`.
 - AI-generated content lives only in independent containers, **never written to the base layer**; one-click clear on error, no pollution of main content.
-- Editor↔WorkBuddy communication is localhost-only; interaction material is returned immediately after generation, AI never holds complete courseware data.
+- Editor↔WorkBuddy communication is localhost-only (`127.0.0.1`); interaction material is returned immediately after generation. The AI never holds complete courseware data and nothing goes to the cloud.
+- Exported packs inline interactive H5 as `iframe srcdoc` with no external CDN references — which means offline playback, and also that **no third-party script loads behind your back**.
+
+**Known trade-offs (we'd rather tell you first):**
+
+- **AI-generated HTML is executable code.** We sandbox it, but the moment a teacher ticks "allow same-origin", that isolation opens up. Only enable it when you genuinely need camera or local storage.
+- **PPT import is browser-side parsing, not pixel-perfect rendering.** Complex animations, SmartArt, and embedded video will be lost or distorted. For complex decks, use rasterized import (on the roadmap) or pre-convert slides to images.
+- **Editing is desktop-first.** Phones and tablets view and present fine, but drag-and-drop layout is awkward on touch.
+- **No real-time collaboration, no version history.** Project files are local JSON; versioning is up to your own cloud drive or Git. That is the price of the offline single-file approach, and we are not planning to change it.
 
 ## Build from Source
 
-Only Node.js needed (no backend):
+**First, the good news: you don't need to build anything to use this.** Open `course-editor/index.html` and it runs. The source *is* the product — there is no compile step.
+
+The build does exactly one thing: inline everything from `libs/` into the HTML so you get a single distributable file.
 
 ```bash
 cd course-editor
-node build_singlefile.js     # → Regenerates CourseForge.standalone.html (all JS/CSS inlined, zero external deps)
+node build_singlefile.js     # → CourseForge.standalone.html (~1.4 MB, zero external deps)
 ```
 
-`_smoke.cjs` is a Playwright smoke test (dev-only, safe to delete).
+Node 20+ is all you need. No backend to stand up, no npm dependencies to install, no services to run. Edit `index.html`, re-run the command, and the single-file build is back in sync.
 
-## Directory Layout
+## Where to Read More
 
-```
-courseforge/
-├── README.md                      # This file (Chinese)
-├── README_EN.md                   # This file (English)
-├── LICENSE                        # MIT
-├── CHANGELOG.md
-├── assets/
-│   └── tip-qrcode.png             # WeChat tip QR code
-├── course-editor/                 # Editor core (product + dev files)
-│   ├── index.html                 # Main editor (double-click to run, references libs/)
-│   ├── CourseForge.standalone.html# True single-file version (deps inlined, for distribution)
-│   ├── libs/                      # Offline dependencies (jquery/d3/jszip/pptxjs etc.)
-│   ├── widgets/                   # Built-in widgets (quiz/vote/drag) + prompt framework
-│   ├── build_singlefile.js        # Inline dependencies → regenerate single-file version
-│   ├── workbuddy-bridge.js        # WorkBuddy-side WS server reference implementation
-│   ├── WIDGET_SPEC.md             # Widget spec v0.1
-│   └── README.md                  # Dev / architecture / protocol details
-└── docs/
-    ├── agents.md                  # Integration guide for AI / WorkBuddy
-    └── borrowing-bento.md         # Competitive analysis: Bento design references
-```
+| Document | What's in it |
+|---|---|
+| [`course-editor/README.md`](course-editor/README.md) | **The developer entry point** — editor architecture, data model, WebSocket protocol, and how to extend it. |
+| [`course-editor/WIDGET_SPEC.md`](course-editor/WIDGET_SPEC.md) | **Widget spec v0.1** — read this before writing your own: `--cf-*` theme variables, the `cf:activate/deactivate` lifecycle, and `cf:event` reporting. |
+| [`docs/agents.md`](docs/agents.md) | **The guide for AI agents** — drop this single page into any model's context and it knows what format of interactive HTML to produce. |
+| [`docs/borrowing-bento.md`](docs/borrowing-bento.md) | **Competitive analysis ledger** — a point-by-point breakdown of what's worth borrowing from [bento](https://github.com/nyblnet/bento), tagged shipped / planned / deliberately skipped, with reasons. |
+| [`CHANGELOG.md`](CHANGELOG.md) | Version history — what changed and what got fixed in each release. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) | How to contribute code / how to report a security issue privately (**never as a public issue**). |
+
+**Where the code lives:** `course-editor/` is the app itself (`index.html` is the editor, `libs/` holds offline dependencies, `widgets/` the built-in components, `build_singlefile.js` the packer, `workbuddy-bridge.js` a reference WebSocket server); `docs/` is documentation; `assets/` holds repo imagery. There is no third-party build system anywhere, so the tree is quick to read.
 
 ## Roadmap
 
-- **PPT Import Rasterization**: Use LibreOffice Headless to convert each page to PNG as base layer — far better fidelity and offline stability than browser-side DOM rendering.
-- **Native Chart Elements**: Reference Bento's zero-dependency chart engine for inline SVG charts without writing code.
-- **AI Orchestration API**: Expose `window.courseforge` scripting surface (doc / loadDoc / validate) so WorkBuddy can upgrade from "making materials" to "orchestrating entire courseware".
-- **Widget Template Market**: Curate quality H5 widgets as reusable templates for export/import.
-- **Document-as-File**: Embed project JSON inside exported packs so double-clicking reopens in the editor for further editing.
+CourseForge is aiming at something specific: **a courseware tool teachers can afford, control, and take with them** — works without internet, works without an account, and the files it produces will still open a decade from now. Any direction that requires the cloud, a login, or an installer is out of scope by design.
+
+Where things stand:
+
+**✅ Shipped** — layered courseware model (base + interaction layers), PPT import, drag-and-drop canvas, built-in offline widgets, single-file export, example gallery, page thumbnails, in-editor present mode.
+
+**🚧 In flight** — *Document-as-file*: embed the project JSON inside exported packs so a double-click reopens them in the editor, killing the "exported and now I can't edit it" problem.
+
+**📋 Planned** (ordered by value, no dates promised)
+
+| Direction | Problem it solves |
+|---|---|
+| Rasterized PPT import | LibreOffice Headless renders each slide to PNG as the base layer, so complex layouts stop breaking |
+| Native chart elements | A zero-dependency chart engine — inline SVG charts with no code and no CDN at export time |
+| `window.courseforge` API | Lets WorkBuddy graduate from "making widgets" to "orchestrating a whole deck" |
+| Autosave & recovery | Silent IndexedDB cache so a stray tab close doesn't cost you an hour |
+| Widget template library | Turn good H5 widgets into reusable templates you can import and export |
+| Print / PDF export | Teachers still hand out paper |
+
+**⚪ Deliberately not doing** — real-time collaboration, cloud accounts, auto-update channels. All three require an always-on server, which contradicts the offline-and-in-your-control premise.
+
+> Want to push one of these up the list? Tell us your teaching scenario in [Discussions → Ideas](https://github.com/nmww/courseforge/discussions/categories/ideas). **Real classroom use cases are the primary input to how we prioritize.**
 
 ## Acknowledgments & References
 
@@ -136,16 +161,26 @@ This project drew inspiration from the following excellent open-source projects 
 
 > **Copyright Notice**: If you reference CourseForge's code or design ideas in your project, please retain a link to this repository and include the above attribution. Respect original work — let's grow the educational tools ecosystem together.
 
+## Community
+
+**Not sure where to post? Match what you're trying to do:**
+
+| You want to… | Go here |
+|---|---|
+| ❓ **Ask for help** — can't get it running, import looks wrong, widget won't render | [Discussions → Q&A](https://github.com/nmww/courseforge/discussions/categories/q-a) |
+| 💡 **Suggest a feature** — "it would be great if…" | [Discussions → Ideas](https://github.com/nmww/courseforge/discussions/categories/ideas) |
+| 🎨 **Show what you built** — a deck others can learn from | [Discussions → Show and tell](https://github.com/nmww/courseforge/discussions/categories/show-and-tell) |
+| 💬 **Just talk** — teaching scenarios, thoughts on AI courseware | [Discussions → General](https://github.com/nmww/courseforge/discussions/categories/general) |
+| 🐛 **Report a bug** — with reproduction steps | [Open an issue](https://github.com/nmww/courseforge/issues/new) (steps + screenshot + browser version) |
+| 🔒 **Report a security issue** | Use the private channel in [SECURITY.md](SECURITY.md) — **never a public issue** |
+
+> 📣 **We especially want to hear from teachers.** You don't need to write code — describing exactly where lesson prep breaks down is the most valuable input there is. Real classroom pain outranks any feature that merely looks clever.
+
 ## Contributing
 
-Every developer passionate about education tools is welcome to participate:
+Fork and open a Pull Request — see [CONTRIBUTING.md](CONTRIBUTING.md) for the full conventions.
 
-- 💡 **Suggest improvements** — Submit feature ideas or optimization proposals via [Issues](https://github.com/nmww/courseforge/issues).
-- 🐛 **Report bugs** — Open an Issue with reproduction steps and screenshots.
-- 💬 **Discuss & share** — Share usage experiences, teaching scenarios, or technical approaches in [Discussions](https://github.com/nmww/courseforge/discussions).
-- 🔧 **Submit PRs** — Fork and submit Pull Requests; we'll review promptly.
-
-> This project serves education. We especially welcome feedback from frontline teachers — real classroom pain points drive our product priorities.
+**Planning something substantial? Open an issue or discussion before you build it.** This project has a few hard architectural constraints (offline-capable, zero external dependencies, base layer decoupled from interaction layer). Without aligning first, you might finish the work only to have it rejected on positioning grounds — a waste for everyone. Small fixes (typos, obvious bugs, doc improvements) need no discussion; just send the PR.
 
 ## ☕ Support the Project
 
